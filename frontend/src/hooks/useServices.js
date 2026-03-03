@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { services } from '../utils/api';
+import { services } from '../utils/api.js';
 
 /**
  * Custom hook for service-related API calls

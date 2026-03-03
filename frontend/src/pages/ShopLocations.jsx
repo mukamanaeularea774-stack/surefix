@@ -1,5 +1,6 @@
 import { DB } from '../data/db';
 import { T } from '../styles/tokens';
+import Footer from '../components/Footer';
 
 export default function ShopLocations({ onClose }) {
   const repairCenters = DB.repairCenters;
@@ -163,6 +164,9 @@ export default function ShopLocations({ onClose }) {
           </div>
         </div>
       </div>
+
+      {/* Footer */}
+      <Footer />
     </div>
   );
 }

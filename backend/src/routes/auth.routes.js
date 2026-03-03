@@ -34,6 +34,23 @@ router.post('/register', registerRules, ctrl.register);
 router.post('/login', loginRules, ctrl.login);
 
 /**
+ * @route  GET /api/auth/verify/:token
+ * @desc   Verify email with verification token
+ * @access Public
+ * @param  { token } verification token from email link
+ */
+router.get('/verify/:token', ctrl.verify);
+
+/**
+ * @route  GET /api/auth/debug/verify-user/:email
+ * @desc   DEBUG ONLY - Manually verify a user without email (testing)
+ * @access Public (dev only)
+ * @param  { email } user email to verify
+ * @note   Remove this endpoint before production!
+ */
+router.get('/debug/verify-user/:email', ctrl.debugVerifyUser);
+
+/**
  * @route  GET /api/auth/me
  * @desc   Get currently authenticated user profile
  * @access Private

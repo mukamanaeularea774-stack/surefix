@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { appointments } from '../utils/api';
+import { useState, useCallback, useEffect } from 'react';
+import { appointments } from '../utils/api.js';
 
 /**
  * Custom hook for appointment-related API calls
@@ -24,6 +24,11 @@ export function useAppointments() {
             setLoading(false);
         }
     }, []);
+
+    // Auto-fetch appointments on mount
+    useEffect(() => {
+        list();
+    }, [list]);
 
     const get = useCallback(async(id) => {
         setLoading(true);

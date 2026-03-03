@@ -24,7 +24,7 @@ const PORT = process.env.PORT || 5000;
 
 // ── Global middleware ─────────────────────────────────────────────────────────
 app.use(cors({
-  origin:      process.env.CLIENT_URL || 'http://localhost:3000',
+  origin:      true, // Allow all origins for development
   credentials: true,
   methods:     ['GET','POST','PUT','PATCH','DELETE','OPTIONS'],
   allowedHeaders: ['Content-Type','Authorization'],

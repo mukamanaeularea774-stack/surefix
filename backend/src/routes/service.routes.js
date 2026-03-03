@@ -4,11 +4,10 @@ const { authenticate } = require('../middleware/auth');
 
 /**
  * @route  GET /api/services
- * @desc   List all active repair services
+ * @desc   List all repair services
  * @access Public
- * @query  category?
  */
-router.get('/', ctrl.listServices);
+router.get('/', ctrl.getServices);
 
 /**
  * @route  GET /api/services/:id
@@ -19,10 +18,23 @@ router.get('/:id', ctrl.getService);
 
 /**
  * @route  POST /api/services
- * @desc   Create a new service (admin / shop expansion)
+ * @desc   Create a new service
  * @access Private
- * @body   { category, name, durationMin, icon? }
  */
 router.post('/', authenticate, ctrl.createService);
+
+/**
+ * @route  PUT /api/services/:id
+ * @desc   Update a service
+ * @access Private
+ */
+router.put('/:id', authenticate, ctrl.updateService);
+
+/**
+ * @route  DELETE /api/services/:id
+ * @desc   Delete a service
+ * @access Private
+ */
+router.delete('/:id', authenticate, ctrl.deleteService);
 
 module.exports = router;

@@ -1,7 +1,7 @@
-import { useState, useContext } from "react";
+import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { AuthContext } from "../context/AuthContext";
-import authService from "../services/authService";
+import { useAuth } from "../hooks/useAuth";
+import  "./register.css"; // Import the CSS file for styling
 
 const LOGIN_LAPTOP = "https://images.unsplash.com/photo-1588508065123-287b28e013da?w=600&q=80";
 
@@ -30,19 +30,87 @@ const ShieldIcon = () => (
   </svg>
 );
 
-const ROLES = ["Customer", "Repair Shop", "Admin"];
+const CheckCircleIcon = () => (
+  <svg className="w-16 h-16 text-green-500 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
+    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd"/>
+  </svg>
+);
 
-export default function SignupPage() {
+const ROLES = ["Customer", "Shop"];
+
+// pills that appear over the image use same list but display text
+const ROLE_PILLS = ["Customer", "Shop"]; // kept separate in case we want different labels
+
+// Verification pending screen
+function VerificationPending({ email }) {
+  const navigate = useNavigate();
+
+  return (
+    <div className="signup-bg">
+      <div className="signup-card">
+        <div className="signup-form-panel" style={{ textAlign: 'center', padding: '60px 40px' }}>
+          <CheckCircleIcon />
+
+          <h1 style={{ fontSize: '28px', fontWeight: 'bold', color: '#fff', marginBottom: '20px', marginTop: '0' }}>
+            Verification Email Sent!
+          </h1>
+
+          <p style={{ color: '#9ca3af', marginBottom: '20px', lineHeight: '1.6' }}>
+            We've sent a verification link to:
+          </p>
+
+          <p style={{ color: '#fff', fontSize: '16px', fontWeight: '600', marginBottom: '30px', wordBreak: 'break-all' }}>
+            {email}
+          </p>
+
+          <p style={{ color: '#9ca3af', marginBottom: '10px', lineHeight: '1.6' }}>
+            Click the link in the email to verify your account. The link expires in 24 hours.
+          </p>
+
+          <p style={{ color: '#6b7280', fontSize: '14px', marginBottom: '40px' }}>
+            Didn't receive the email? Check your spam folder.
+          </p>
+
+          <button
+            onClick={() => navigate('/login')}
+            style={{
+              backgroundColor: '#4CAF50',
+              color: 'white',
+              padding: '12px 30px',
+              border: 'none',
+              borderRadius: '6px',
+              fontSize: '16px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              width: '100%'
+            }}
+          >
+            Go to Login
+          </button>
+
+          <p className="mt-5 text-sm text-gray-400">
+            Once you verify your email, you'll be able to log in.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function SignupPage({ onLogin }) {
   const [name, setName]         = useState("");
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole]         = useState("");
+  const [role, setRole]         = useState("customer");
   const [roleOpen, setRoleOpen] = useState(false);
   const [loading, setLoading]   = useState(false);
   const [error, setError]       = useState("");
-  
+  const [phone, setPhone]       = useState("");
+  const [verificationPending, setVerificationPending] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
+
   const navigate = useNavigate();
-  const { register } = useContext(AuthContext);
+  const { register } = useAuth();
 
   const validateForm = () => {
     if (!name.trim()) {
@@ -65,8 +133,13 @@ export default function SignupPage() {
       setError("Password must be at least 6 characters");
       return false;
     }
+    // phone only if provided
+    if (phone && !/^\d{7,15}$/.test(phone)) {
+      setError("Please enter a valid phone number (digits only)");
+      return false;
+    }
     if (!role) {
-      setError("Please select a role");
+      setError("Please choose a role");
       return false;
     }
     return true;
@@ -80,44 +153,60 @@ export default function SignupPage() {
 
     setLoading(true);
     try {
-      const response = await authService.register(name, email, password, role);
-      register(response.user);
-      navigate("/dashboard");
+      const userData = {
+        name: name,
+        email: email,
+        password: password,
+        role: role.toLowerCase(),
+        phone: phone || undefined,
+      };
+
+      const result = await register(userData);
+
+      if (result.success) {
+        // Show verification pending screen instead of auto-logging in
+        setRegisteredEmail(email);
+        setVerificationPending(true);
+      } else {
+        throw new Error(result.message || "Registration failed");
+      }
     } catch (err) {
-      setError(err.response?.data?.message || "Registration failed. Please try again.");
+      // network issue will usually be a TypeError("Failed to fetch")
+      let msg = err.message || "Registration failed. Please try again.";
+      if (msg.includes("Failed to fetch")) {
+        msg = "Unable to reach the server. Please ensure the backend is running.";
+      }
+      setError(msg);
       console.error("Registration error:", err);
     } finally {
       setLoading(false);
     }
   };
 
+  // If verification is pending, show that screen
+  if (verificationPending) {
+    return <VerificationPending email={registeredEmail} />;
+  }
+
   return (
-    <div
-      className="min-h-screen flex items-center justify-center"
-      style={{ background: "linear-gradient(135deg, #dce3f5 0%, #eef0fa 100%)" }}
-    >
-      <div className="flex rounded-2xl overflow-hidden shadow-2xl w-[700px] max-w-[95vw]">
+    <div className="signup-bg">
+      <div className="signup-card">
 
         {/* ── Left: image + role toggle ── */}
-        <div className="hidden sm:block w-[45%] relative">
+        <div className="signup-image hidden sm:block">
           <img
             src={LOGIN_LAPTOP}
             alt="Repair workshop"
-            className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"/>
+          <div className="signup-overlay"/>
 
           {/* Role pills on image */}
-          <div className="absolute bottom-7 left-1/2 -translate-x-1/2 flex gap-2">
+          <div className="role-pills">
             {["Customer", "Repair"].map(t => (
               <button
                 key={t}
                 onClick={() => setRole(t)}
-                className={`px-5 py-1.5 rounded-full text-xs font-bold shadow transition-all ${
-                  role === t
-                    ? "bg-blue-700 text-white scale-105"
-                    : "bg-white/75 text-gray-700 hover:bg-white"
-                }`}
+                className={`role-pill ${role === t.toLowerCase() ? "active" : ""}`}
               >
                 {t}
               </button>
@@ -126,23 +215,23 @@ export default function SignupPage() {
         </div>
 
         {/* ── Right: form panel ── */}
-        <div className="flex-1 bg-[#2c3e6b] flex flex-col items-center justify-center px-10 py-10">
+        <div className="signup-form-panel">
           {/* Brand */}
-          <p className="text-white text-2xl font-extrabold tracking-wide mb-0.5">SureFix</p>
-          <p className="text-white/60 text-xs font-semibold mb-7 tracking-widest uppercase">Customer Form</p>
+          <p className="signup-brand">SureFix</p>
+          <p className="signup-subtitle">Customer Form</p>
 
           {/* Error Message */}
           {error && (
-            <div className="w-full mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-300 text-sm text-center">
+            <div className="signup-error">
               {error}
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleSignup} className="w-full">
+          <form onSubmit={handleSignup}>
             {/* Full Name */}
-            <div className="w-full relative mb-3">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2"><UserIcon/></span>
+            <div className="role-dropdown">
+              <span className="input-icon"><UserIcon/></span>
               <input
                 type="text"
                 placeholder="Full Name"
@@ -152,13 +241,13 @@ export default function SignupPage() {
                   setError("");
                 }}
                 disabled={loading}
-                className="w-full bg-gray-100 rounded-full pl-11 pr-5 py-3 text-sm text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="signup-input"
               />
             </div>
 
             {/* Email */}
-            <div className="w-full relative mb-3">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2"><MailIcon/></span>
+            <div className="role-dropdown">
+              <span className="input-icon"><MailIcon/></span>
               <input
                 type="email"
                 placeholder="E-mail"
@@ -168,13 +257,13 @@ export default function SignupPage() {
                   setError("");
                 }}
                 disabled={loading}
-                className="w-full bg-gray-100 rounded-full pl-11 pr-5 py-3 text-sm text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="signup-input"
               />
             </div>
 
             {/* Password */}
-            <div className="w-full relative mb-3">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2"><LockIcon/></span>
+            <div className="role-dropdown">
+              <span className="input-icon"><LockIcon/></span>
               <input
                 type="password"
                 placeholder="Password"
@@ -184,37 +273,52 @@ export default function SignupPage() {
                   setError("");
                 }}
                 disabled={loading}
-                className="w-full bg-gray-100 rounded-full pl-11 pr-5 py-3 text-sm text-gray-700 placeholder-gray-400 outline-none focus:ring-2 focus:ring-blue-400 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="signup-input"
+              />
+            </div>
+
+            {/* Phone (optional) */}
+            <div className="role-dropdown">
+              <span className="input-icon"><UserIcon/></span>
+              <input
+                type="tel"
+                placeholder="Phone (optional)"
+                value={phone}
+                onChange={e => {
+                  setPhone(e.target.value);
+                  setError("");
+                }}
+                disabled={loading}
+                className="signup-input"
               />
             </div>
 
             {/* Role dropdown */}
-            <div className="w-full relative mb-6">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 z-10"><ShieldIcon/></span>
+            <div className="role-dropdown">
+              <span className="input-icon"><ShieldIcon/></span>
               <button
                 type="button"
                 onClick={() => setRoleOpen(o => !o)}
                 disabled={loading}
-                className="w-full bg-gray-100 rounded-full pl-11 pr-5 py-3 text-sm text-left outline-none focus:ring-2 focus:ring-blue-400 flex items-center justify-between disabled:opacity-60 disabled:cursor-not-allowed"
+                className="signup-input"
+                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
               >
-                <span className={role ? "text-gray-700" : "text-gray-400"}>{role || "Select Role"}</span>
+                <span style={{ color: role ? "#374151" : "#9ca3af" }}>
+                  {role ? role.charAt(0).toUpperCase() + role.slice(1) : "Select Role"}
+                </span>
                 <svg className={`w-4 h-4 text-gray-400 transition-transform ${roleOpen ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7"/>
                 </svg>
               </button>
 
               {roleOpen && (
-                <div className="absolute top-full mt-1 left-0 right-0 bg-white rounded-2xl shadow-xl overflow-hidden z-20 border border-gray-100">
+                <div className="role-dropdown-menu">
                   {ROLES.map(r => (
                     <button
                       key={r}
                       type="button"
-                      onClick={() => { setRole(r); setRoleOpen(false); setError(""); }}
-                      className={`w-full text-left px-5 py-3 text-sm font-semibold transition-colors ${
-                        role === r
-                          ? "bg-blue-50 text-blue-700"
-                          : "text-gray-700 hover:bg-gray-50"
-                      }`}
+                      onClick={() => { setRole(r.toLowerCase()); setRoleOpen(false); setError(""); }}
+                      className={role === r.toLowerCase() ? "active" : ""}
                     >
                       {r}
                     </button>
@@ -227,7 +331,7 @@ export default function SignupPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-[#1a2f6b] hover:bg-[#162660] active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3 rounded-full transition-all shadow-md"
+              className="signup-btn"
             >
               {loading ? "Creating Account..." : "Sign Up"}
             </button>
@@ -237,7 +341,7 @@ export default function SignupPage() {
           <p className="mt-5 text-sm text-gray-300">
             Already have an account?{" "}
             <span className="font-bold text-white">or</span>{" "}
-            <Link to="/login" className="text-white underline underline-offset-2 font-semibold hover:text-blue-300 transition-colors">
+            <Link to="/login" style={{ color: 'white', textDecoration: 'underline', textUnderlineOffset: '2px', fontWeight: '600' }}>
               Login
             </Link>
           </p>

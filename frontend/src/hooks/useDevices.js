@@ -1,5 +1,5 @@
-import { useState, useCallback } from 'react';
-import { devices } from '../utils/api';
+import { useState, useCallback, useEffect } from 'react';
+import { devices } from '../utils/api.js';
 
 /**
  * Custom hook for device-related API calls
@@ -24,6 +24,11 @@ export function useDevices() {
             setLoading(false);
         }
     }, []);
+
+    // Auto-fetch devices on mount
+    useEffect(() => {
+        list();
+    }, [list]);
 
     const get = useCallback(async(id) => {
         setLoading(true);

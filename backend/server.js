@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { initDatabase } from './scr/cofig/database.js';
+import { initDatabase } from './scr/cofig/initDatabase.js';
 import errorHandler from './scr/middleware/errorHandler.js';
 import authRoutes from './scr/routes/authRoutes.js';
 import userRoutes from './scr/routes/userRoutes.js';
@@ -16,8 +16,13 @@ dotenv.config();
 
 const app = express();
 
+// CORS configuration - allow all origins for development
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
+
 // Middleware
-app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

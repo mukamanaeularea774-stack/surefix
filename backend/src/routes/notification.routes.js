@@ -6,10 +6,17 @@ router.use(authenticate);
 
 /**
  * @route  GET /api/notifications
- * @desc   Get own notifications + unread count
+ * @desc   Get own notifications
  * @access Private
  */
-router.get('/', ctrl.listNotifications);
+router.get('/', ctrl.getNotifications);
+
+/**
+ * @route  POST /api/notifications
+ * @desc   Create a notification
+ * @access Private
+ */
+router.post('/', ctrl.createNotification);
 
 /**
  * @route  PATCH /api/notifications/read-all
@@ -19,10 +26,17 @@ router.get('/', ctrl.listNotifications);
 router.patch('/read-all', ctrl.markAllRead);
 
 /**
- * @route  PATCH /api/notifications/:id/read
+ * @route  PATCH /api/notifications/:id
  * @desc   Mark a single notification as read
  * @access Private
  */
-router.patch('/:id/read', ctrl.markRead);
+router.patch('/:id', ctrl.markAsRead);
+
+/**
+ * @route  DELETE /api/notifications/:id
+ * @desc   Delete a notification
+ * @access Private
+ */
+router.delete('/:id', ctrl.deleteNotification);
 
 module.exports = router;

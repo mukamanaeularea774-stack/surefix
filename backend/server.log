@@ -1,0 +1,24 @@
+✅  SQLite database initialized
+✅  SQLite connected — database: d:\surefix\backend\surefix.db
+🚀  SureFix API running on http://localhost:5000
+📋  Environment: development
+→ GET /health
+→ POST /api/auth/login
+→ POST /api/auth/register
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ GET /health
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ POST /api/auth/register
+[ERROR] POST /api/auth/register: NOT NULL constraint failed: users.fullName
+→ GET /health
+→ GET /

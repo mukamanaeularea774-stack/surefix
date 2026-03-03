@@ -1,204 +1,281 @@
 /**
- * Centralized API client for all backend requests
- * Handles authentication tokens, error handling, and request/response formatting
+ * API Client - Uses backend API for data
  */
 
-const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
+// Vite exposes env variables via import.meta.env
+// REACT_APP_API_URL was used historically; adapt for Vite
+const API_BASE_URL = import.meta.env.VITE_API_URL || import.meta.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 // ── Token Management ──────────────────────────────────────────────────────────
-export const getToken = () => localStorage.getItem('authToken');
-export const setToken = (token) => localStorage.setItem('authToken', token);
-export const clearToken = () => localStorage.removeItem('authToken');
+export const getToken = () => localStorage.getItem('token');
+export const setToken = (token) => localStorage.setItem('token', token);
+export const clearToken = () => localStorage.removeItem('token');
 
-// ── Request Helper ────────────────────────────────────────────────────────────
-async function apiRequest(endpoint, options = {}) {
-    const {
-        method = 'GET',
-            body = null,
-            headers = {},
-            isPublic = false,
-    } = options;
-
+// Helper for making API requests
+const fetchApi = async (endpoint, options = {}) => {
     const token = getToken();
-    const finalHeaders = {
+    const headers = {
         'Content-Type': 'application/json',
-        ...headers,
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...options.headers,
     };
 
-    if (token && !isPublic) {
-        finalHeaders['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers,
+    });
+
+    if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: 'Request failed' }));
+        throw new Error(error.message || 'Request failed');
     }
 
-    const config = {
-        method,
-        headers: finalHeaders,
-    };
-
-    if (body) {
-        config.body = JSON.stringify(body);
-    }
-
-    try {
-        const response = await fetch(`${API_URL}${endpoint}`, config);
-        const data = await response.json();
-
-        if (!response.ok) {
-            // If 401, token might be expired - clear it
-            if (response.status === 401) {
-                clearToken();
-            }
-            throw new Error(data.message || `API Error: ${response.status}`);
-        }
-
-        return data;
-    } catch (error) {
-        console.error('API Request failed:', error);
-        throw error;
-    }
-}
-
-// ── Public API Methods ────────────────────────────────────────────────────────
+    return response.json();
+};
 
 // ── AUTH ──────────────────────────────────────────────────────────────────────
 export const auth = {
-    register: (userData) =>
-        apiRequest('/auth/register', {
+    login: async (credentials) => {
+        const data = await fetchApi('/auth/login', {
             method: 'POST',
-            body: userData,
-            isPublic: true,
-        }),
+            body: JSON.stringify(credentials),
+        });
+        
+        // Backend returns { success, message, data: { token, publicUser } }
+        // Need to extract token from nested data
+        if (data.token) {
+            setToken(data.token);
+        }
+        
+        return {
+            success: true,
+            token: data.token || data.data?.token,
+            user: data.user || data.data?.publicUser || data.data?.user,
+        };
+    },
 
-    login: (credentials) =>
-        apiRequest('/auth/login', {
+    register: async (userData) => {
+        // Backend expects fullName, but frontend sends name
+        // Map name to fullName for backend compatibility
+        const backendData = {
+            ...userData,
+            fullName: userData.name || userData.fullName,
+        };
+        
+        const data = await fetchApi('/auth/register', {
             method: 'POST',
-            body: credentials,
-            isPublic: true,
-        }),
+            body: JSON.stringify(backendData),
+        });
+        
+        // Backend returns { success, message, data: { token, publicUser } } 
+        // after email verification, OR returns { success, message, data: { message } }
+        // For registration without immediate login, we don't get a token
+        // The user needs to verify email first
+        
+        if (data.token || data.data?.token) {
+            const token = data.token || data.data.token;
+            setToken(token);
+            return {
+                success: true,
+                token: token,
+                user: data.user || data.data?.publicUser || data.data?.user,
+            };
+        }
+        
+        // Registration successful but no token (needs email verification)
+        return {
+            success: true,
+            message: data.message || 'Registration successful. Please check your email to verify your account.',
+        };
+    },
 
-    me: () => apiRequest('/auth/me'),
+    me: async () => {
+        return fetchApi('/auth/me');
+    },
 
-    logout: () => apiRequest('/auth/logout', { method: 'POST' }),
+    logout: async () => {
+        clearToken();
+        return { success: true };
+    }
 };
 
-// ── SHOPS ─────────────────────────────────────────────────────────────────────
+// ── SHOPS / CENTRES ─────────────────────────────────────────────────────────
 export const shops = {
-    list: (filters = {}) => {
-        const params = new URLSearchParams(filters);
-        return apiRequest(`/shops?${params.toString()}`, { isPublic: true });
+    list: async () => {
+        return fetchApi('/centres');
     },
 
-    get: (id) => apiRequest(`/shops/${id}`, { isPublic: true }),
+    get: async (id) => {
+        return fetchApi(`/centres/${id}`);
+    },
 
-    getSlots: (id, date) =>
-        apiRequest(`/shops/${id}/slots?date=${date}`, { isPublic: true }),
+    create: async (shopData) => {
+        return fetchApi('/centres', {
+            method: 'POST',
+            body: JSON.stringify(shopData),
+        });
+    },
 
-    updateProfile: (shopData) =>
-        apiRequest('/shops/profile', {
+    update: async (id, shopData) => {
+        return fetchApi(`/centres/${id}`, {
             method: 'PUT',
-            body: shopData,
-        }),
+            body: JSON.stringify(shopData),
+        });
+    },
 };
 
-// ── DEVICES ───────────────────────────────────────────────────────────────────
+// ── DEVICES ─────────────────────────────────────────────────────────────────
 export const devices = {
-    list: () => apiRequest('/devices'),
+    list: async () => {
+        return fetchApi('/devices');
+    },
 
-    get: (id) => apiRequest(`/devices/${id}`),
+    get: async (id) => {
+        return fetchApi(`/devices/${id}`);
+    },
 
-    create: (deviceData) =>
-        apiRequest('/devices', {
+    create: async (deviceData) => {
+        return fetchApi('/devices', {
             method: 'POST',
-            body: deviceData,
-        }),
+            body: JSON.stringify(deviceData),
+        });
+    },
 
-    update: (id, deviceData) =>
-        apiRequest(`/devices/${id}`, {
+    update: async (id, deviceData) => {
+        return fetchApi(`/devices/${id}`, {
             method: 'PUT',
-            body: deviceData,
-        }),
+            body: JSON.stringify(deviceData),
+        });
+    },
 
-    delete: (id) =>
-        apiRequest(`/devices/${id}`, {
+    delete: async (id) => {
+        return fetchApi(`/devices/${id}`, {
             method: 'DELETE',
-        }),
+        });
+    },
 };
 
-// ── SERVICES ──────────────────────────────────────────────────────────────────
+// ── SERVICES ─────────────────────────────────────────────────────────────────
 export const services = {
-    list: (category) => {
-        const endpoint = category ? `/services?category=${category}` : '/services';
-        return apiRequest(endpoint, { isPublic: true });
+    list: async (category) => {
+        const query = category ? `?category=${category}` : '';
+        return fetchApi(`/services${query}`);
     },
 
-    get: (id) => apiRequest(`/services/${id}`, { isPublic: true }),
+    get: async (id) => {
+        return fetchApi(`/services/${id}`);
+    },
 
-    create: (serviceData) =>
-        apiRequest('/services', {
+    create: async (serviceData) => {
+        return fetchApi('/services', {
             method: 'POST',
-            body: serviceData,
-        }),
+            body: JSON.stringify(serviceData),
+        });
+    },
+
+    update: async (id, serviceData) => {
+        return fetchApi(`/services/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(serviceData),
+        });
+    },
 };
 
-// ── APPOINTMENTS ──────────────────────────────────────────────────────────────
+// ── APPOINTMENTS ─────────────────────────────────────────────────────────────
 export const appointments = {
-    list: (filters = {}) => {
-        const params = new URLSearchParams(filters);
-        return apiRequest(`/appointments?${params.toString()}`);
+    list: async (filters = {}) => {
+        const params = new URLSearchParams(filters).toString();
+        const query = params ? `?${params}` : '';
+        return fetchApi(`/appointments${query}`);
     },
 
-    get: (id) => apiRequest(`/appointments/${id}`),
+    get: async (id) => {
+        return fetchApi(`/appointments/${id}`);
+    },
 
-    create: (appointmentData) =>
-        apiRequest('/appointments', {
+    create: async (appointmentData) => {
+        return fetchApi('/appointments', {
             method: 'POST',
-            body: appointmentData,
-        }),
+            body: JSON.stringify(appointmentData),
+        });
+    },
 
-    updateStatus: (id, statusUpdate) =>
-        apiRequest(`/appointments/${id}/status`, {
+    updateStatus: async (id, statusUpdate) => {
+        return fetchApi(`/appointments/${id}/status`, {
             method: 'PATCH',
-            body: statusUpdate,
-        }),
+            body: JSON.stringify(statusUpdate),
+        });
+    },
+
+    cancel: async (id) => {
+        return fetchApi(`/appointments/${id}/cancel`, {
+            method: 'POST',
+        });
+    },
 };
 
 // ── DASHBOARD ─────────────────────────────────────────────────────────────────
 export const dashboard = {
-    getStats: () => apiRequest('/dashboard/stats'),
-};
-
-// ── PROFILES ──────────────────────────────────────────────────────────────────
-export const profiles = {
-    getProfile: () => apiRequest('/profile'),
-
-    updateProfile: (profileData) =>
-        apiRequest('/profile', {
-            method: 'PUT',
-            body: profileData,
-        }),
-};
-
-// ── REVIEWS ───────────────────────────────────────────────────────────────────
-export const reviews = {
-    list: (filters = {}) => {
-        const params = new URLSearchParams(filters);
-        return apiRequest(`/reviews?${params.toString()}`);
+    getStats: async () => {
+        return fetchApi('/dashboard/stats');
     },
 
-    create: (reviewData) =>
-        apiRequest('/reviews', {
-            method: 'POST',
-            body: reviewData,
-        }),
+    getOverview: async () => {
+        return fetchApi('/dashboard/overview');
+    },
 };
 
-// ── NOTIFICATIONS ────────────────────────────────────────────────────────────
-export const notifications = {
-    list: () => apiRequest('/notifications'),
+// ── PROFILES ─────────────────────────────────────────────────────────────────
+export const profiles = {
+    getProfile: async () => {
+        return fetchApi('/profile');
+    },
 
-    markAsRead: (id) =>
-        apiRequest(`/notifications/${id}/read`, {
+    updateProfile: async (profileData) => {
+        return fetchApi('/profile', {
             method: 'PUT',
-        }),
+            body: JSON.stringify(profileData),
+        });
+    },
+};
+
+// ── REVIEWS ─────────────────────────────────────────────────────────────────
+export const reviews = {
+    list: async (filters = {}) => {
+        const params = new URLSearchParams(filters).toString();
+        const query = params ? `?${params}` : '';
+        return fetchApi(`/reviews${query}`);
+    },
+
+    get: async (id) => {
+        return fetchApi(`/reviews/${id}`);
+    },
+
+    create: async (reviewData) => {
+        return fetchApi('/reviews', {
+            method: 'POST',
+            body: JSON.stringify(reviewData),
+        });
+    },
+};
+
+// ── NOTIFICATIONS ───────────────────────────────────────────────────────────
+export const notifications = {
+    list: async () => {
+        return fetchApi('/notifications');
+    },
+
+    markAsRead: async (id) => {
+        return fetchApi(`/notifications/${id}/read`, {
+            method: 'POST',
+        });
+    },
+
+    markAllAsRead: async () => {
+        return fetchApi('/notifications/read-all', {
+            method: 'POST',
+        });
+    },
 };
 
 export default {

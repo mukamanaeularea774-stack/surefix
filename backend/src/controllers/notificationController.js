@@ -19,9 +19,9 @@ exports.createNotification = (req, res, next) => {
         const id = uuidv4();
 
         db.prepare(`
-      INSERT INTO notifications (id, userId, title, message, type, isRead)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(id, userId, title, message, type || 'info', 0);
+            INSERT INTO notifications (id, userId, title, message, type, isRead)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `).run(id, userId, title, message, type || 'info', 0);
 
         const notification = db.prepare('SELECT * FROM notifications WHERE id = ?').get(id);
         return ok(res, notification, 'Notification created', 201);
@@ -53,39 +53,10 @@ exports.deleteNotification = (req, res, next) => {
     } catch (err) { next(err); }
 };
 
-const { ok } = require('../utils/helpers');
-
-// ── GET /api/notifications ── (own notifications) ────────────────────────────
-exports.listNotifications = async(req, res, next) => {
-    try {
-        const [rows] = await pool.query(
-            `SELECT id, title, body, type, is_read, created_at
-       FROM notifications
-       WHERE user_id = ?
-       ORDER BY created_at DESC
-       LIMIT 50`, [req.user.id]
-        );
-        const unreadCount = rows.filter(n => !n.is_read).length;
-        return ok(res, { notifications: rows, unreadCount });
-    } catch (err) { next(err); }
-};
-
-// ── PATCH /api/notifications/:id/read ────────────────────────────────────────
-exports.markRead = async(req, res, next) => {
-    try {
-        await pool.query(
-            'UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]
-        );
-        return ok(res, null, 'Marked as read');
-    } catch (err) { next(err); }
-};
-
 // ── PATCH /api/notifications/read-all ────────────────────────────────────────
-exports.markAllRead = async(req, res, next) => {
+exports.markAllRead = (req, res, next) => {
     try {
-        await pool.query(
-            'UPDATE notifications SET is_read = 1 WHERE user_id = ?', [req.user.id]
-        );
+        db.prepare('UPDATE notifications SET isRead = 1 WHERE userId = ?').run(req.user.id);
         return ok(res, null, 'All notifications marked as read');
     } catch (err) { next(err); }
 };

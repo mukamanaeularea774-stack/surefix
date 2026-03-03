@@ -1,0 +1,310 @@
+/* =======================================================
+   GLOBAL AUTH STYLES (Login + Signup)
+======================================================= */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', sans-serif;
+}
+
+/* =======================================================
+   BACKGROUND
+======================================================= */
+
+.auth-bg {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  padding: 20px;
+}
+
+/* =======================================================
+   CARD
+======================================================= */
+
+.auth-card {
+  width: 100%;
+  max-width: 800px;
+  display: flex;
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
+  background: white;
+  animation: fadeIn 0.4s ease;
+}
+
+/* For login smaller width */
+.auth-card.login {
+  max-width: 420px;
+  flex-direction: column;
+}
+
+/* =======================================================
+   LEFT IMAGE (Signup only)
+======================================================= */
+
+.auth-image {
+  width: 45%;
+  position: relative;
+}
+
+.auth-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.auth-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.45), transparent);
+}
+
+/* =======================================================
+   RIGHT PANEL (FORM SIDE)
+======================================================= */
+
+.auth-panel {
+  flex: 1;
+  background: #2c3e6b;
+  padding: 40px 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* =======================================================
+   BRAND
+======================================================= */
+
+.auth-brand {
+  text-align: center;
+  color: white;
+  font-size: 26px;
+  font-weight: 800;
+  margin-bottom: 5px;
+}
+
+.auth-subtitle {
+  text-align: center;
+  color: rgba(255,255,255,0.6);
+  font-size: 12px;
+  letter-spacing: 2px;
+  margin-bottom: 25px;
+  text-transform: uppercase;
+}
+
+/* =======================================================
+   INPUTS
+======================================================= */
+
+.auth-input-wrap {
+  position: relative;
+  margin-bottom: 15px;
+}
+
+.auth-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #9ca3af;
+}
+
+.auth-input {
+  width: 100%;
+  background: #f3f4f6;
+  border-radius: 999px;
+  padding: 12px 18px 12px 45px;
+  font-size: 14px;
+  border: none;
+  outline: none;
+  transition: 0.25s ease;
+}
+
+.auth-input:focus {
+  background: white;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+}
+
+.auth-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =======================================================
+   BUTTON
+======================================================= */
+
+.auth-btn {
+  width: 100%;
+  background: #1a2f6b;
+  color: white;
+  font-weight: bold;
+  padding: 13px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  margin-top: 5px;
+}
+
+.auth-btn:hover {
+  background: #162660;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 25px rgba(0,0,0,0.25);
+}
+
+.auth-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =======================================================
+   LINKS
+======================================================= */
+
+.auth-link {
+  color: #60a5fa;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+  color: #93c5fd;
+}
+
+/* =======================================================
+   ERROR
+======================================================= */
+
+.auth-error {
+  background: rgba(239, 68, 68, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 15px;
+  text-align: center;
+}
+
+/* =======================================================
+   ROLE DROPDOWN (Signup)
+======================================================= */
+
+.auth-dropdown {
+  position: relative;
+}
+
+.auth-dropdown-menu {
+  position: absolute;
+  top: 100%;
+  margin-top: 6px;
+  width: 100%;
+  background: white;
+  border-radius: 18px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+  overflow: hidden;
+  z-index: 20;
+  animation: dropdownFade 0.2s ease;
+}
+
+.auth-dropdown-menu button {
+  width: 100%;
+  padding: 12px 18px;
+  border: none;
+  background: white;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.auth-dropdown-menu button:hover {
+  background: #f3f4f6;
+}
+
+.auth-dropdown-menu button.active {
+  background: #e0e7ff;
+  color: #1d4ed8;
+}
+
+/* =======================================================
+   ROLE PILLS (Signup image)
+======================================================= */
+
+.role-pills {
+  position: absolute;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 10px;
+}
+
+.role-pill {
+  padding: 6px 18px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  border: none;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.role-pill.active {
+  background: #1d4ed8;
+  color: white;
+  transform: scale(1.05);
+}
+
+.role-pill:not(.active) {
+  background: rgba(255,255,255,0.8);
+  color: #374151;
+}
+
+/* =======================================================
+   ANIMATIONS
+======================================================= */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dropdownFade {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =======================================================
+   RESPONSIVE
+======================================================= */
+
+@media (max-width: 768px) {
+  .auth-card {
+    flex-direction: column;
+  }
+
+  .auth-image {
+    display: none;
+  }
+
+  .auth-panel {
+    padding: 35px 25px;
+  }
+}

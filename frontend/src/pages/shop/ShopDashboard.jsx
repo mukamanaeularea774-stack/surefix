@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { T } from '../../styles/tokens';
 import { api } from '../../data/db';
 import { StatusBadge } from '../../utils/statusConfig';
@@ -6,8 +7,27 @@ import PageWrap from '../../components/layout/PageWrap';
 import SectionTitle from '../../components/shared/SectionTitle';
 
 export default function ShopDashboard({ onNavigate }) {
+  const navigate = useNavigate();
   const [apts, setApts] = useState([]);
   useEffect(() => { api("shopAppointments").then(setApts); }, []);
+
+  const routeForPage = (page) => {
+    switch (page) {
+      case "appointments":
+        return "/app"; // handled by state in /app
+      case "customers":
+        return "/app";
+      case "profile":
+        return "/profile";
+      default:
+        return "/app";
+    }
+  };
+
+  const handleNav = (page) => {
+    if (onNavigate) onNavigate(page);
+    navigate(routeForPage(page));
+  };
 
   const stats = [
     { label: "Today's Appointments", val: apts.length },
@@ -32,7 +52,12 @@ export default function ShopDashboard({ onNavigate }) {
       {/* Stats */}
       <div className="fade-up fade-up-1" style={{ display: "flex", gap: 14, marginBottom: 28 }}>
         {stats.map((s) => (
-          <div key={s.label} className="stat-card card-hover">
+          <div
+            key={s.label}
+            className="stat-card card-hover"
+            style={{ cursor: 'pointer' }}
+            onClick={() => handleNav('appointments')}
+          >
             <div className="stat-num">{s.val}</div>
             <div className="stat-label">{s.label}</div>
           </div>
@@ -42,7 +67,12 @@ export default function ShopDashboard({ onNavigate }) {
       {/* Quick actions */}
       <div className="fade-up fade-up-2" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 14, marginBottom: 28 }}>
         {quickActions.map((a) => (
-          <div key={a.page} className="card card-hover" style={{ padding: "18px 20px", cursor: "pointer", border: `1.5px solid ${T.border}` }} onClick={() => onNavigate(a.page)}>
+          <div
+            key={a.page}
+            className="card card-hover"
+            style={{ padding: "18px 20px", cursor: "pointer", border: `1.5px solid ${T.border}` }}
+            onClick={() => handleNav(a.page)}
+          >
             <div style={{ width: 42, height: 42, background: a.color + "18", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", marginBottom: 12, color: a.color }}><i className={`fas fa-${a.icon}`}></i></div>
             <div style={{ fontWeight: 700, fontSize: ".9rem", marginBottom: 4 }}>{a.title}</div>
             <div style={{ color: T.muted, fontSize: ".78rem" }}>{a.desc}</div>
@@ -52,7 +82,7 @@ export default function ShopDashboard({ onNavigate }) {
 
       {/* Today's schedule */}
       <div className="fade-up fade-up-3">
-        <SectionTitle sub="Appointments for today" action={<button className="btn btn-ghost btn-sm" onClick={() => onNavigate("appointments")}>View all →</button>}>
+        <SectionTitle sub="Appointments for today" action={<button className="btn btn-ghost btn-sm" onClick={() => handleNav("appointments")}>View all →</button>}>
           Today's Schedule
         </SectionTitle>
         <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>

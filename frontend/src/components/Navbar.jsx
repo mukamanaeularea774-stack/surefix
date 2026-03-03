@@ -3,6 +3,7 @@ import React, { useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import authService from '../services/authService';
+import Login from '../pages/Login.jsx';
 
 const Navbar = () => {
   const { isAuthenticated, logout } = useContext(AuthContext);
@@ -20,14 +21,14 @@ const Navbar = () => {
           <li><Link to="/">Home</Link></li>
           {isAuthenticated ? (
             <>
-              <li><Link to="/my-devices">My Devices</Link></li>
-              <li><Link to="/find-centres">Find Centres</Link></li>
-              <li><Link to="/profile">Profile</Link></li>
+              <Link to="/my-devices">My Devices</Link>
+              <Link to="/find-centres">Find Centres</Link>
+              <Link to="/profile">Profile</Link>
               <li><button onClick={handleLogout} className="logout-btn">Logout</button></li>
             </>
           ) : (
             <>
-              <li><Link to="/login">Login</Link></li>
+              <li><Link to="/Login">Login</Link></li>
               <li><Link to="/register">Register</Link></li>
             </>
           )}

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { T } from '../../styles/tokens';
 import { useAppointments } from '../../hooks/useAppointments';
 import { useDevices } from '../../hooks/useDevices';
@@ -7,9 +8,34 @@ import PageWrap from '../../components/layout/PageWrap';
 import SectionTitle from '../../components/shared/SectionTitle';
 
 export default function CustomerDashboard({ onNavigate, currentUser }) {
+  const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const { data: apts, loading: aptsLoading } = useAppointments();
   const { data: devices, loading: devicesLoading } = useDevices();
+
+  // map page keys used throughout this dashboard to real URL routes
+  const routeForPage = (page) => {
+    switch (page) {
+      case "findRepair":
+        return "/find-centres";
+      case "myDevices":
+        return "/my-devices";
+      case "profile":
+        return "/profile";
+      case "appointments":
+      case "bookRepair":
+        // these are still rendered under /app and rely on state, so
+        // just navigate to /app and then inform parent via onNavigate
+        return "/app";
+      default:
+        return "/app";
+    }
+  };
+
+  const handleNav = (page) => {
+    if (onNavigate) onNavigate(page);
+    navigate(routeForPage(page));
+  };
 
   useEffect(() => {
     // Fetch appointments and devices on mount
@@ -54,20 +80,55 @@ export default function CustomerDashboard({ onNavigate, currentUser }) {
 
       {/* Stats */}
       <div className="fade-up fade-up-1" style={{ display: "flex", gap: 14, marginBottom: 28 }}>
-        {[["Upcoming", stats?.upcoming], ["Active Repairs", stats?.active], ["Completed Repairs", stats?.completed], ["My Devices", stats?.devices]].map(([l, v]) => (
-          <div key={l} className="stat-card card-hover">
-            {stats ? <div className="stat-num">{v}</div> : <Skeleton h={44} />}
-            <div className="stat-label">{l}</div>
-          </div>
-        ))}
+        {[["Upcoming", stats?.upcoming], ["Active Repairs", stats?.active], ["Completed Repairs", stats?.completed], ["My Devices", stats?.devices]].map(([l, v]) => {
+          // determine where stats card should navigate
+          const pageMap = {
+            "Upcoming": "appointments",
+            "Active Repairs": "appointments",
+            "Completed Repairs": "appointments",
+            "My Devices": "myDevices",
+          };
+          const targetPage = pageMap[l];
+          return (
+            <div
+              key={l}
+              className="stat-card card-hover"
+              style={targetPage ? { cursor: 'pointer' } : undefined}
+              onClick={targetPage ? () => handleNav(targetPage) : undefined}
+            >
+              {stats ? <div className="stat-num">{v}</div> : <Skeleton h={44} />}
+              <div className="stat-label">{l}</div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Quick actions */}
       <div className="fade-up fade-up-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 32 }}>
         {quickActions.map((a) => (
-          <div key={a.page} className="card card-hover" style={{ padding: "20px 22px", cursor: "pointer", border: `1.5px solid ${T.border}` }} onClick={() => onNavigate(a.page)}>
+          <div
+            key={a.page}
+            className="card card-hover"
+            style={{ padding: "20px 22px", cursor: "pointer", border: `1.5px solid ${T.border}` }}
+            onClick={() => handleNav(a.page)}
+          >
             <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-              <div style={{ width: 46, height: 46, background: a.color + "18", borderRadius: 12, display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.4rem", flexShrink: 0, color: a.color }}><i className={`fas fa-${a.icon}`}></i></div>
+              <div
+                style={{
+                  width: 46,
+                  height: 46,
+                  background: a.color + "18",
+                  borderRadius: 12,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "1.4rem",
+                  flexShrink: 0,
+                  color: a.color,
+                }}
+              >
+                <i className={`fas fa-${a.icon}`}></i>
+              </div>
               <div>
                 <div style={{ fontWeight: 700, fontSize: ".95rem", marginBottom: 3 }}>{a.title}</div>
                 <div style={{ color: T.muted, fontSize: ".8rem" }}>{a.desc}</div>
@@ -79,7 +140,10 @@ export default function CustomerDashboard({ onNavigate, currentUser }) {
 
       {/* Active appointments */}
       <div className="fade-up fade-up-3">
-        <SectionTitle sub="Your currently active repairs" action={<button className="btn btn-ghost btn-sm" onClick={() => onNavigate("appointments")}>View all →</button>}>
+        <SectionTitle
+          sub="Your currently active repairs"
+          action={<button className="btn btn-ghost btn-sm" onClick={() => handleNav("appointments")}>View all →</button>}
+        >
           Active Appointments
         </SectionTitle>
         {aptsLoading ? (
@@ -91,7 +155,7 @@ export default function CustomerDashboard({ onNavigate, currentUser }) {
             <div className="empty-icon">📋</div>
             <div style={{ fontWeight: 700, marginBottom: 8, fontSize: "1.05rem" }}>No active repairs</div>
             <p style={{ color: T.muted, marginBottom: 20, fontSize: ".875rem" }}>Book your first repair appointment to get started</p>
-            <button className="btn btn-primary" onClick={() => onNavigate("findRepair")}><i className="fas fa-search" style={{ marginRight: 8 }}></i>Find a Repair Centre</button>
+            <button className="btn btn-primary" onClick={() => handleNav("findRepair")}><i className="fas fa-search" style={{ marginRight: 8 }}></i>Find a Repair Centre</button>
           </div>
         ) : (
           apts.filter((a) => a.status === "in_progress").map((a) => (

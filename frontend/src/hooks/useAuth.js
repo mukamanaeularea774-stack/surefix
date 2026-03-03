@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { auth, setToken, getToken, clearToken } from '../utils/api';
+import { auth, setToken, getToken, clearToken } from '../utils/api.js';
 
 /**
  * Custom hook for authentication operations

@@ -3,17 +3,27 @@ const API_BASE_URL = 'http://localhost:5000/api';
 
 const api = {
   // Auth endpoints
-  register: (data) => fetch(`${API_BASE_URL}/auth/register`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  }).then(res => res.json()),
+  register: async (data) => {
+    const res = await fetch(`${API_BASE_URL}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    // Wrap response to match expected format
+    return { data: json };
+  },
 
-  login: (data) => fetch(`${API_BASE_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  }).then(res => res.json()),
+  login: async (data) => {
+    const res = await fetch(`${API_BASE_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    // Wrap response to match expected format
+    return { data: json };
+  },
 
   // User endpoints
   getUser: (id, token) => fetch(`${API_BASE_URL}/users/${id}`, {

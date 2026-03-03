@@ -1,163 +1,308 @@
-import { useState } from 'react';
+import { useState, Suspense, lazy, Component } from 'react';
+import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import './styles/global.css';
 
+// Direct import for LoginPage to ensure it loads properly
+import LoginPage from "./pages/LoginPage";
+import VerifyEmail from "./pages/VerifyEmail";
+
+// Safe component wrapper - shows placeholder if component file doesn't exist yet
+const safeLazy = (importFn, name) => {
+  try {
+    return lazy(importFn);
+  } catch {
+    return () => <PlaceholderPage title={name} icon="wrench" />;
+  }
+};
+
+// Placeholder for missing pages
+function PlaceholderPage({ title = "Coming Soon", icon = "wrench" }) {
+  return (
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center',
+      justifyContent: 'center', height: '100vh', gap: 16,
+      fontFamily: 'Outfit, system-ui, sans-serif', color: '#64748b',
+    }}>
+      <i className={`fas fa-${icon}`} style={{ fontSize: 48, color: '#cbd5e1' }} />
+      <h2 style={{ margin: 0, fontSize: '1.5rem', color: '#334155' }}>{title}</h2>
+      <p style={{ margin: 0, fontSize: '0.9rem' }}>This page is under construction</p>
+    </div>
+  );
+}
+
+// Loading fallback
+function LoadingFallback() {
+  return (
+    <div style={{
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      height: '100vh', fontFamily: 'Outfit, system-ui, sans-serif', color: '#64748b',
+    }}>
+      <div>
+        <i className="fas fa-spinner fa-spin" style={{ fontSize: 32, color: '#3b82f6' }} />
+        <p style={{ marginTop: 12 }}>Loading...</p>
+      </div>
+    </div>
+  );
+}
+
+// Error boundary to catch missing component crashes
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false };
+  }
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return <PlaceholderPage title={this.props.fallbackTitle || 'Something went wrong'} />;
+    }
+    return this.props.children;
+  }
+}
+
+function withFallback(Component, fallbackTitle) {
+  return function SafeComponent(props) {
+    return (
+      <ErrorBoundary fallbackTitle={fallbackTitle}>
+        <Component {...props} />
+      </ErrorBoundary>
+    );
+  };
+}
+
+// ── Lazy imports (gracefully handles missing files) ──────────────────────────
 // Layout
-import Sidebar  from './components/layout/Sidebar';
-import Topbar   from './components/layout/Topbar';
+const Sidebar = safeLazy(() => import('./components/layout/Sidebar'), 'Sidebar');
+const Topbar  = safeLazy(() => import('./components/layout/Topbar'),  'Topbar');
 
-// Shared
-import PlaceholderPage   from './components/shared/PlaceholderPage';
-import AppointmentHistory from './pages/shared/AppointmentHistory';
-
-// Auth
-import LoginPage  from './pages/auth/LoginPage';
+const RegisterPage = safeLazy(() => import('./pages/Register'), 'Register');
 
 // Landing
-import LandingPage from './pages/LandingPage';
+const LandingPage = safeLazy(() => import('./pages/Home'), 'Home');
+
+// Shared
+const AppointmentHistory = safeLazy(() => import('./pages/shared/AppointmentHistory'), 'Appointments');
+const ShopLocations      = safeLazy(() => import('./pages/ShopLocations'), 'Shop Locations');
 
 // Customer pages
-import CustomerDashboard from './pages/customer/CustomerDashboard';
-import FindRepairCenter  from './pages/customer/FindRepairCenter';
-import BookRepairFlow    from './pages/customer/BookRepairFlow';
-import MyDevices         from './pages/customer/MyDevices';
-import CustomerProfile   from './pages/customer/CustomerProfile';
+const CustomerDashboard = safeLazy(() => import('./pages/customer/CustomerDashboard'), 'Dashboard');
+const FindRepairCenter  = safeLazy(() => import('./pages/customer/FindRepairCenter'),  'Find Repair Center');
+const BookRepairFlow    = safeLazy(() => import('./pages/customer/BookRepairFlow'),    'Book Repair');
+const MyDevices         = safeLazy(() => import('./pages/customer/MyDevices'),         'My Devices');
+const CustomerProfile   = safeLazy(() => import('./pages/customer/CustomerProfile'),   'My Profile');
 
 // Shop pages
-import ShopDashboard from './pages/shop/ShopDashboard';
-import CustomersPage from './pages/shop/CustomersPage';
-import ShopProfile   from './pages/shop/ShopProfile';
-import ShopLocations from './pages/ShopLocations';
+const ShopDashboard = safeLazy(() => import('./pages/shop/ShopDashboard'), 'Shop Dashboard');
+const CustomersPage = safeLazy(() => import('./pages/shop/CustomersPage'), 'Customers');
+const ShopProfile   = safeLazy(() => import('./pages/shop/ShopProfile'),   'Shop Profile');
 
 export default function App() {
-  // Screens: "landing" | "login" | "shopLocations" | "app"
-  const [screen, setScreen]                 = useState("landing");
-  const [currentUser, setCurrentUser]       = useState(null);
-  const [page, setPage]                     = useState("dashboard");
+  const [currentUser, setCurrentUser] = useState(null);
+  const [page, setPage] = useState('dashboard');
   const [redirectAfterLogin, setRedirectAfterLogin] = useState(null);
+  const navigate = useNavigate();
 
-  // Go to login normally (Sign In button)
-  const goToLogin = () => {
-    setRedirectAfterLogin(null);
-    setScreen("login");
+  const goToLogin = (redirectTo = null) => {
+    setRedirectAfterLogin(redirectTo);
+    navigate('/login');
   };
 
-  // Go to login with intent to book after auth
   const goToLoginForBooking = () => {
-    setRedirectAfterLogin("bookRepair");
-    setScreen("login");
+    setRedirectAfterLogin('bookRepair');
+    navigate('/login');
   };
 
-  // Go to shop locations
-  const goToShopLocations = () => {
-    setScreen("shopLocations");
-  };
+  const goToShopLocations = () => navigate('/shops');
 
   const handleLogin = (user) => {
     setCurrentUser(user);
-    if (user.role === "customer" && redirectAfterLogin) {
+    if (user.role === 'customer' && redirectAfterLogin) {
       setPage(redirectAfterLogin);
     } else {
-      setPage("dashboard");
+      setPage('dashboard');
     }
     setRedirectAfterLogin(null);
-    setScreen("app");
+    navigate('/app');
   };
 
   const handleLogout = () => {
     setCurrentUser(null);
-    setScreen("landing");
-    setPage("dashboard");
+    setPage('dashboard');
     setRedirectAfterLogin(null);
+    navigate('/');
   };
 
   const renderAppPage = () => {
     const role = currentUser?.role;
 
-    if (role === "customer") {
+    if (role === 'customer') {
       switch (page) {
-        case "dashboard":     return <CustomerDashboard onNavigate={setPage} currentUser={currentUser} />;
-        case "findRepair":    return <FindRepairCenter />;
-        case "bookRepair":    return <BookRepairFlow onDone={() => setPage("appointments")} />;
-        case "myDevices":     return <MyDevices onBook={() => setPage("bookRepair")} currentUser={currentUser} />;
-        case "appointments":
-        case "repairHistory": return <AppointmentHistory role="customer" />;
-        case "profile":       return <CustomerProfile currentUser={currentUser} />;
+        case 'dashboard':     return <CustomerDashboard onNavigate={setPage} currentUser={currentUser} />;
+        case 'findRepair':    return <FindRepairCenter />;
+        case 'bookRepair':    return <BookRepairFlow onDone={() => setPage('appointments')} />;
+        case 'myDevices':     return <MyDevices onBook={() => setPage('bookRepair')} currentUser={currentUser} />;
+        case 'appointments':
+        case 'repairHistory': return <AppointmentHistory role="customer" />;
+        case 'profile':       return <CustomerProfile currentUser={currentUser} />;
         default:              return <CustomerDashboard onNavigate={setPage} currentUser={currentUser} />;
       }
     } else {
       switch (page) {
-        case "dashboard":    return <ShopDashboard onNavigate={setPage} currentUser={currentUser} />;
-        case "appointments": return <AppointmentHistory role="shop" />;
-        case "customers":    return <CustomersPage />;
-        case "services":     return <PlaceholderPage title="Services Management"  icon="wrench" />;
-        case "status":       return <PlaceholderPage title="Availability Status"  icon="satellite-dish" />;
-        case "reports":      return <PlaceholderPage title="Reports & Analytics"  icon="chart-bar" />;
-        case "profile":      return <ShopProfile currentUser={currentUser} />;
+        case 'dashboard':    return <ShopDashboard onNavigate={setPage} currentUser={currentUser} />;
+        case 'appointments': return <AppointmentHistory role="shop" />;
+        case 'customers':    return <CustomersPage />;
+        case 'services':     return <PlaceholderPage title="Services Management"  icon="wrench" />;
+        case 'status':       return <PlaceholderPage title="Availability Status"  icon="satellite-dish" />;
+        case 'reports':      return <PlaceholderPage title="Reports & Analytics"  icon="chart-bar" />;
+        case 'profile':      return <ShopProfile currentUser={currentUser} />;
         default:             return <ShopDashboard onNavigate={setPage} currentUser={currentUser} />;
       }
     }
   };
 
+  // Protected route wrapper
+  const ProtectedRoute = ({ children }) => {
+    if (!currentUser) {
+      return <Navigate to="/login" replace />;
+    }
+    return children;
+  };
+
   return (
-    <>
-      {/* ── LANDING ── */}
-      {screen === "landing" && (
-        <LandingPage onLogin={goToLogin} onBookClick={goToLoginForBooking} onShopClick={goToShopLocations} />
-      )}
+    <Suspense fallback={<LoadingFallback />}>
+      <Routes>
+        {/* Landing Page */}
+        <Route path="/" element={
+          <LandingPage
+            onLogin={() => goToLogin()}
+            onBookClick={goToLoginForBooking}
+            onShopClick={goToShopLocations}
+          />
+        } />
 
-      {/* ── SHOP LOCATIONS ── */}
-      {screen === "shopLocations" && (
-        <ShopLocations onClose={() => setScreen("landing")} />
-      )}
+        {/* Shop Locations */}
+        <Route path="/shops" element={
+          <ShopLocations onClose={() => navigate('/')} />
+        } />
 
-      {/* ── LOGIN ── */}
-      {screen === "login" && (
-        <div>
-          <LoginPage onLogin={handleLogin} />
-
-          {/* Back button */}
-          <button
-            onClick={() => setScreen("landing")}
-            style={{
-              position: "fixed", top: 20, left: 20,
-              background: "rgba(255,255,255,.15)", border: "1.5px solid rgba(255,255,255,.3)",
-              color: "#fff", borderRadius: 10, padding: "8px 16px",
-              fontWeight: 600, fontFamily: "Outfit,sans-serif", fontSize: ".82rem",
-              cursor: "pointer", backdropFilter: "blur(4px)", zIndex: 9999,
-            }}
-            onMouseEnter={(e) => (e.target.style.background = "rgba(255,255,255,.25)")}
-            onMouseLeave={(e) => (e.target.style.background = "rgba(255,255,255,.15)")}
-          >
-            ← Back to Home
-          </button>
-
-          {/* Booking redirect banner */}
-          {redirectAfterLogin && (
-            <div
+        {/* Login */}
+        <Route path="/login" element={
+          <div>
+            <LoginPage onLogin={handleLogin} />
+            <button
+              onClick={() => navigate('/')}
               style={{
-                position: "fixed", top: 20, left: "50%", transform: "translateX(-50%)",
-                background: "linear-gradient(135deg,#1d4ed8,#1e40af)", color: "#fff",
-                borderRadius: 12, padding: "10px 20px", fontSize: ".82rem", fontWeight: 600,
-                fontFamily: "Outfit,sans-serif", zIndex: 9999,
-                boxShadow: "0 4px 16px rgba(29,78,216,.4)",
-                display: "flex", alignItems: "center", gap: 8,
+                position: 'fixed', top: 20, left: 20,
+                background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)',
+                color: '#fff', borderRadius: 10, padding: '8px 16px',
+                fontWeight: 600, fontFamily: 'Outfit,sans-serif', fontSize: '.82rem',
+                cursor: 'pointer', backdropFilter: 'blur(4px)', zIndex: 9999,
               }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.25)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.15)')}
             >
-              <i className="fas fa-lock" style={{ marginRight: 8 }}></i>Sign in to continue to your booking
-            </div>
-          )}
-        </div>
-      )}
+              ← Back to Home
+            </button>
+            {redirectAfterLogin && (
+              <div style={{
+                position: 'fixed', top: 20, left: '50%', transform: 'translateX(-50%)',
+                background: 'linear-gradient(135deg,#1d4ed8,#1e40af)', color: '#fff',
+                borderRadius: 12, padding: '10px 20px', fontSize: '.82rem', fontWeight: 600,
+                fontFamily: 'Outfit,sans-serif', zIndex: 9999,
+                boxShadow: '0 4px 16px rgba(29,78,216,.4)',
+                display: 'flex', alignItems: 'center', gap: 8,
+              }}>
+                <i className="fas fa-lock" style={{ marginRight: 8 }} />
+                Sign in to continue to your booking
+              </div>
+            )}
+          </div>
+        } />
 
-      {/* ── APP (authenticated) ── */}
-      {screen === "app" && currentUser && (
-        <>
-          <Sidebar active={page} onChange={setPage} role={currentUser.role} onLogout={handleLogout} />
-          <Topbar  user={currentUser} onLogout={handleLogout} />
-          {renderAppPage()}
-        </>
-      )}
-    </>
+        {/* Register */}
+        <Route path="/register" element={
+          <div>
+            <RegisterPage onLogin={handleLogin} />
+            <button
+              onClick={() => navigate('/')}
+              style={{
+                position: 'fixed', top: 20, left: 20,
+                background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)',
+                color: '#fff', borderRadius: 10, padding: '8px 16px',
+                fontWeight: 600, fontFamily: 'Outfit,sans-serif', fontSize: '.82rem',
+                cursor: 'pointer', backdropFilter: 'blur(4px)', zIndex: 9999,
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.25)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.15)')}
+            >
+              ← Back to Home
+            </button>
+          </div>
+        } />
+
+        {/* Email Verification */}
+        <Route path="/verify" element={
+          <div>
+            <VerifyEmail />
+            <button
+              onClick={() => navigate('/')}
+              style={{
+                position: 'fixed', top: 20, left: 20,
+                background: 'rgba(255,255,255,.15)', border: '1.5px solid rgba(255,255,255,.3)',
+                color: '#fff', borderRadius: 10, padding: '8px 16px',
+                fontWeight: 600, fontFamily: 'Outfit,sans-serif', fontSize: '.82rem',
+                cursor: 'pointer', backdropFilter: 'blur(4px)', zIndex: 9999,
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.25)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,.15)')}
+            >
+              ← Back to Home
+            </button>
+          </div>
+        } />
+
+        {/* App (authenticated) */}
+        <Route path="/app" element={
+          <ProtectedRoute>
+            <Sidebar active={page} onChange={setPage} role={currentUser?.role} onLogout={handleLogout} />
+            <Topbar user={currentUser} onLogout={handleLogout} />
+            {renderAppPage()}
+          </ProtectedRoute>
+        } />
+
+        {/* Customer routes */}
+        <Route path="/my-devices" element={
+          <ProtectedRoute>
+            <Sidebar active="myDevices" onChange={setPage} role="customer" onLogout={handleLogout} />
+            <Topbar user={currentUser} onLogout={handleLogout} />
+            <MyDevices onBook={() => setPage('bookRepair')} currentUser={currentUser} />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/find-centres" element={
+          <ProtectedRoute>
+            <Sidebar active="findRepair" onChange={setPage} role="customer" onLogout={handleLogout} />
+            <Topbar user={currentUser} onLogout={handleLogout} />
+            <FindRepairCenter />
+          </ProtectedRoute>
+        } />
+
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Sidebar active="profile" onChange={setPage} role={currentUser?.role} onLogout={handleLogout} />
+            <Topbar user={currentUser} onLogout={handleLogout} />
+            {currentUser?.role === 'customer' 
+              ? <CustomerProfile currentUser={currentUser} />
+              : <ShopProfile currentUser={currentUser} />
+            }
+          </ProtectedRoute>
+        } />
+
+        {/* Catch all - redirect to home */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }

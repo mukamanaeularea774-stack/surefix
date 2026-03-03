@@ -17,7 +17,7 @@ USE surefix_db;
 CREATE TABLE IF NOT EXISTS users (
   id            CHAR(36)        NOT NULL DEFAULT (UUID()),
   role          ENUM('customer','shop') NOT NULL,
-  email         VARCHAR(255)    NOT NULL UNIQUE,
+  email         VARCHAR(255)    NOT NULL,
   password_hash VARCHAR(255)    NOT NULL,
   phone         VARCHAR(30)     DEFAULT NULL,
   avatar        VARCHAR(10)     DEFAULT NULL,         -- initials e.g. "BM"

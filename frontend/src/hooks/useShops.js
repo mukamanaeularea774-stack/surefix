@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { shops } from '../utils/api';
+import { shops } from '../utils/api.js';
 
 /**
  * Custom hook for shop-related API calls

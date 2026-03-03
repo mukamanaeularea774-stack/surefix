@@ -1,11 +1,22 @@
 // Database schema initialization
+// This is optional - the SQLite database is already initialized
+// Only initialize if no database is available
 import { connectDB } from './database.js';
 
 export const initDatabase = async () => {
-  const connection = await connectDB();
-  console.log('Initializing database schema...');
-  
-  const createTablesSQL = `
+  try {
+    const connection = await connectDB();
+    console.log('Initializing database schema...');
+    
+    // Check if users table already exists
+    const [tables] = await connection.query('SHOW TABLES');
+    if (tables.length > 0) {
+      console.log('Database already initialized, skipping...');
+      await connection.end();
+      return;
+    }
+    
+    const createTablesSQL = `
     CREATE TABLE IF NOT EXISTS users (
       id INT AUTO_INCREMENT PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
@@ -15,6 +26,7 @@ export const initDatabase = async () => {
       address VARCHAR(255),
       city VARCHAR(100),
       postCode VARCHAR(20),
+      role VARCHAR(50) DEFAULT 'customer',
       createdAt TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     
@@ -93,4 +105,8 @@ export const initDatabase = async () => {
   await connection.query(createTablesSQL);
   console.log('Database schema initialized successfully');
   await connection.end();
+  } catch (err) {
+    console.log('MySQL not available or tables already exist, using SQLite database...');
+    // Silently continue - SQLite database is already initialized
+  }
 };

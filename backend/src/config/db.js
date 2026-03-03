@@ -84,8 +84,10 @@ function initializeDatabase() {
                 deviceId TEXT NOT NULL,
                 serviceId TEXT NOT NULL,
                 appointmentDate DATETIME NOT NULL,
-                status TEXT CHECK(status IN ('pending', 'confirmed', 'completed', 'cancelled')) DEFAULT 'pending',
+                appointmentTime TEXT,
+                status TEXT CHECK(status IN ('pending', 'confirmed', 'in_progress', 'completed', 'cancelled')) DEFAULT 'pending',
                 notes TEXT,
+                technicianNote TEXT,
                 createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (customerId) REFERENCES users(id),
@@ -123,6 +125,18 @@ function initializeDatabase() {
                 FOREIGN KEY (appointmentId) REFERENCES appointments(id),
                 FOREIGN KEY (customerId) REFERENCES users(id),
                 FOREIGN KEY (shopId) REFERENCES shops(id)
+            )
+        `);
+
+        // Verification tokens table
+        db.exec(`
+            CREATE TABLE IF NOT EXISTS verification_tokens (
+                id TEXT PRIMARY KEY,
+                userId TEXT NOT NULL UNIQUE,
+                token TEXT NOT NULL UNIQUE,
+                expiresAt DATETIME NOT NULL,
+                createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (userId) REFERENCES users(id) ON DELETE CASCADE
             )
         `);
 

@@ -21,9 +21,12 @@ export const AuthProvider = ({ children }) => {
     setLoading(false);
   }, []);
 
-  const login = (userData) => {
-    setUser(userData);
+  // Now returns a promise so useAuth().login() can be awaited
+  const login = async (email, password) => {
+    const response = await authService.login(email, password);
+    setUser(response.user);
     setIsAuthenticated(true);
+    return response;
   };
 
   const logout = () => {
@@ -32,9 +35,16 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
 
-  const register = (userData) => {
-    setUser(userData);
-    setIsAuthenticated(true);
+  // Now returns a promise so useAuth().register() can be awaited
+  const register = async (userData) => {
+    const response = await authService.register(userData);
+    // Only set authenticated if we have a token (email verification not required)
+    // For registration with email verification, don't auto-login
+    if (response.token) {
+      setUser(response.user);
+      setIsAuthenticated(true);
+    }
+    return response;
   };
 
   return (
